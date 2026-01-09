@@ -1,0 +1,1858 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản Lý Lương Tài Linh</title>
+
+    <!-- iOS Web App Meta Tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Bảng Lương">
+    <meta name="mobile-web-app-capable" content="yes">
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+    <!-- Tailwind CSS (via CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Be Vietnam Pro"', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#6366f1', // Indigo 500
+                        secondary: '#ec4899', // Pink 500
+                        dark: '#0f172a', // Slate 900
+                        'dark-light': '#1e293b', // Slate 800
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Vue 3 -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* Modern Clean Light Theme */
+        :root {
+            --primary: #4f46e5;
+            /* Indigo 600 */
+            --primary-light: #e0e7ff;
+            /* Indigo 100 */
+            --bg: #f8fafc;
+            /* Slate 50 */
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            /* Slate 800 */
+            --text-muted: #64748b;
+            /* Slate 500 */
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            font-family: 'Be Vietnam Pro', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .app-card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05);
+            border: 1px solid #f1f5f9;
+        }
+
+        .input-field {
+            background: #f1f5f9;
+            border: 1px solid transparent;
+            color: #334155;
+            transition: all 0.2s;
+        }
+
+        .input-field:focus {
+            background: #fff;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+            outline: none;
+        }
+
+        /* Animations */
+        .fade-enter-active,
+        .fade-leave-active {
+            transition: opacity 0.2s ease;
+        }
+
+        .fade-enter-from,
+        .fade-leave-to {
+            opacity: 0;
+        }
+
+        .slide-up-enter-active,
+        .slide-up-leave-active {
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .slide-up-enter-from,
+        .slide-up-leave-to {
+            transform: translateY(20px);
+            opacity: 0;
+        }
+
+        /* Bottom Nav */
+        .nav-item.active {
+            color: var(--primary);
+        }
+
+        .nav-item.active i {
+            transform: translateY(-2px);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+
+<body class="h-screen overflow-hidden bg-slate-200">
+
+    <div id="app" class="max-w-md mx-auto h-full relative shadow-2xl bg-slate-200 flex flex-col">
+
+        <!-- Header -->
+        <header
+            class="px-6 py-5 flex justify-between items-center bg-slate-50/90 backdrop-blur-md border-b border-slate-100 rounded-t-none">
+            <div>
+                <h1 class="text-xl font-bold tracking-tight text-slate-800">
+                    Xin chào, <span class="text-indigo-600">Linh</span> 👋
+                </h1>
+                <p class="text-xs text-slate-500 font-medium">{{ currentDateStr }}</p>
+            </div>
+
+            <!-- User Profile Avatar (Static for visual) -->
+            <div
+                class="w-10 h-10 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600 border-2 border-white shadow-sm">
+                <i class="fa-solid fa-user-astronaut"></i>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="relative z-0 flex-1 overflow-hidden mb-20 rounded-b-[2rem] bg-slate-50 shadow-xl mx-0 pb-8">
+
+            <!-- EDIT MODAL -->
+            <transition name="fade">
+                <div v-if="showEditModal" class="fixed inset-0 z-[60] flex items-center justify-center p-4">
+                    <!-- Backdrop -->
+                    <div class="absolute inset-0 bg-slate-900/80 backdrop-blur-sm" @click="closeEditModal"></div>
+
+                    <!-- Modal Content -->
+                    <div
+                        class="relative bg-white rounded-2xl w-[96%] max-w-md shadow-2xl flex flex-col max-h-[90vh] overflow-hidden animate-slide-up">
+                        <div class="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+                            <h3 class="font-bold text-lg text-slate-800">Cập nhật chấm công</h3>
+                            <button @click="closeEditModal"
+                                class="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center text-slate-500 hover:bg-slate-300">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+
+                        <div class="p-3 overflow-y-auto overflow-x-hidden custom-scrollbar w-full">
+                            <div class="space-y-5">
+
+                                <!-- Date -->
+                                <div class="space-y-1">
+                                    <label class="text-xs text-slate-400 font-bold uppercase">Ngày làm việc</label>
+                                    <input v-model="editForm.date" type="date" required
+                                        class="input-field block w-full min-w-0 h-11 p-2 rounded-xl border border-slate-200 bg-slate-50 text-center font-bold text-slate-700 shadow-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all appearance-none">
+                                </div>
+
+                                <!-- Morning Section -->
+                                <div class="space-y-3">
+                                    <div class="flex items-center gap-2 pt-2 border-t border-slate-100">
+                                        <span
+                                            class="w-8 h-8 rounded-full bg-amber-100 text-amber-500 flex items-center justify-center text-sm"><i
+                                                class="fa-solid fa-sun pb-0.5"></i></span>
+                                        <span class="text-sm font-bold text-slate-700 uppercase">Ca Sáng</span>
+                                    </div>
+                                    <div class="flex gap-2">
+                                        <div class="flex-1 space-y-1">
+                                            <label
+                                                class="text-[10px] text-slate-400 font-bold uppercase block pl-1 text-left">Giờ
+                                                Vào</label>
+                                            <input v-model="editForm.morningIn" type="time"
+                                                class="input-field block w-full min-w-0 h-11 p-2 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-700 text-center shadow-sm focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all appearance-none">
+                                        </div>
+                                        <div class="flex-1 space-y-1">
+                                            <label
+                                                class="text-[10px] text-slate-400 font-bold uppercase block pl-1 text-left">Giờ
+                                                Ra</label>
+                                            <input v-model="editForm.morningOut" type="time"
+                                                class="input-field block w-full min-w-0 h-11 p-2 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-700 text-center shadow-sm focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all appearance-none">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Afternoon Section -->
+                                <div class="space-y-3">
+                                    <div class="flex items-center gap-2 pt-2 border-t border-slate-100">
+                                        <span
+                                            class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-500 flex items-center justify-center text-sm"><i
+                                                class="fa-solid fa-moon pb-0.5"></i></span>
+                                        <span class="text-sm font-bold text-slate-700 uppercase">Ca Chiều</span>
+                                    </div>
+                                    <div class="flex gap-2">
+                                        <div class="flex-1 space-y-1">
+                                            <label
+                                                class="text-[10px] text-slate-400 font-bold uppercase block pl-1 text-left">Giờ
+                                                Vào</label>
+                                            <input v-model="editForm.afternoonIn" type="time"
+                                                class="input-field block w-full min-w-0 h-11 p-2 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-700 text-center shadow-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all appearance-none">
+                                        </div>
+                                        <div class="flex-1 space-y-1">
+                                            <label
+                                                class="text-[10px] text-slate-400 font-bold uppercase block pl-1 text-left">Giờ
+                                                Ra</label>
+                                            <input v-model="editForm.afternoonOut" type="time"
+                                                class="input-field block w-full min-w-0 h-11 p-2 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-700 text-center shadow-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all appearance-none">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Evening Section -->
+                                <div class="space-y-3">
+                                    <div class="flex items-center gap-2 pt-2 border-t border-slate-100">
+                                        <span
+                                            class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-sm"><i
+                                                class="fa-solid fa-cloud-moon pb-0.5"></i></span>
+                                        <span class="text-sm font-bold text-slate-700 uppercase">Ca Tối</span>
+                                    </div>
+                                    <div class="flex gap-2">
+                                        <div class="flex-1 space-y-1">
+                                            <label
+                                                class="text-[10px] text-slate-400 font-bold uppercase block pl-1 text-left">Giờ
+                                                Vào</label>
+                                            <input v-model="editForm.eveningIn" type="time"
+                                                class="input-field block w-full min-w-0 h-11 p-2 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-700 text-center shadow-sm focus:ring-2 focus:ring-slate-500/20 focus:border-slate-500 transition-all appearance-none">
+                                        </div>
+                                        <div class="flex-1 space-y-1">
+                                            <label
+                                                class="text-[10px] text-slate-400 font-bold uppercase block pl-1 text-left">Giờ
+                                                Ra</label>
+                                            <input v-model="editForm.eveningOut" type="time"
+                                                class="input-field block w-full min-w-0 h-11 p-2 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-700 text-center shadow-sm focus:ring-2 focus:ring-slate-500/20 focus:border-slate-500 transition-all appearance-none">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Advance Payment Section -->
+                                <div class="mb-4">
+                                    <label class="block text-gray-700 font-medium mb-2">Tiền ứng trước (nếu có)</label>
+                                    <div class="flex gap-2">
+                                        <div class="flex-1">
+                                            <input v-model.number="editForm.advanceMoney" type="number"
+                                                placeholder="Số tiền"
+                                                class="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all shadow-sm h-11 appearance-none">
+                                        </div>
+                                        <div class="flex-1">
+                                            <input v-model="editForm.advanceDesc" type="text" placeholder="Nội dung ứng"
+                                                class="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all shadow-sm h-11 appearance-none">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Notes Section -->
+                                <div class="mb-4">
+                                    <label class="block text-gray-700 font-medium mb-2">Ghi chú</label>
+                                    <textarea v-model="editForm.notes" placeholder="Nhập ghi chú..." rows="2"
+                                        class="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all shadow-sm"></textarea>
+                                </div>
+
+                                <!-- Finance Section -->
+                                <div class="space-y-3">
+                                    <div class="flex items-center gap-2 pt-2 border-t border-slate-100">
+                                        <span
+                                            class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-500 flex items-center justify-center text-sm"><i
+                                                class="fa-solid fa-coins pb-0.5"></i></span>
+                                        <span class="text-sm font-bold text-slate-700 uppercase">Thu nhập</span>
+                                    </div>
+                                    <div class="flex gap-2">
+                                        <div class="flex-1 space-y-1">
+                                            <label
+                                                class="text-[10px] text-slate-400 font-bold uppercase block pl-1">Thưởng</label>
+                                            <input v-model.number="editForm.bonus" type="number" placeholder="0"
+                                                class="input-field block w-full min-w-0 h-11 p-2 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-700 shadow-sm focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all appearance-none">
+                                        </div>
+                                        <div class="flex-1 space-y-1">
+                                            <label class="text-[10px] text-slate-400 font-bold uppercase block pl-1">Gửi
+                                                xe</label>
+                                            <input v-model.number="editForm.parking" type="number" placeholder="0"
+                                                class="input-field block w-full min-w-0 h-11 p-2 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-700 shadow-sm focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all appearance-none">
+                                        </div>
+                                    </div>
+                                    <!-- Penalty -->
+                                    <div class="space-y-1">
+                                        <label class="text-[10px] text-red-400 font-bold uppercase block pl-1">Phạt /
+                                            Khấu trừ</label>
+                                        <div class="flex gap-2">
+                                            <input v-model.number="editForm.violationMoney" type="number"
+                                                placeholder="Số tiền"
+                                                class="input-field block w-1/3 min-w-0 h-11 p-2 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-700 shadow-sm focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-all appearance-none">
+                                            <input v-model="editForm.violationDesc" type="text"
+                                                placeholder="Lý do phạt..."
+                                                class="input-field block flex-1 min-w-0 h-11 p-2 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-600 shadow-sm focus:ring-2 focus:ring-red-500/20 focus:border-red-500 transition-all appearance-none">
+                                        </div>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+
+                        <div class="p-4 border-t border-slate-100 bg-slate-50">
+                            <button @click="updateEntry" :disabled="loading"
+                                class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3.5 rounded-xl shadow-lg shadow-indigo-600/20 active:scale-95 transition-all">
+                                <span v-if="!loading">Lưu thay đổi</span>
+                                <span v-else>Đang xử lý...</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </transition>
+
+            <!-- Loading Spinner -->
+            <div v-if="loading"
+                class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/80 backdrop-blur-sm">
+                <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-indigo-500"></div>
+            </div>
+
+            <!-- Notifications -->
+            <transition name="slide-up">
+                <div v-if="notification.show"
+                    :class="`fixed top-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-lg shadow-lg text-sm font-medium flex items-center gap-2 ${notification.type === 'error' ? 'bg-red-500/90 text-white' : 'bg-green-500/90 text-white'}`">
+                    <i
+                        :class="notification.type === 'error' ? 'fa-solid fa-circle-exclamation' : 'fa-solid fa-check-circle'"></i>
+                    {{ notification.message }}
+                </div>
+            </transition>
+
+            <!-- VIEWS -->
+
+            <!-- 1. DASHBOARD VIEW -->
+            <transition name="scroll-x-transition" mode="out-in">
+                <div v-if="currentTab === 'home'" key="home"
+                    class="h-full overflow-y-auto p-4 space-y-6 animate-fade-in custom-scrollbar">
+
+                    <!-- Month Summary Card -->
+                    <div
+                        class="app-card p-6 bg-gradient-to-br from-indigo-600 to-violet-700 text-white border-none relative overflow-hidden">
+                        <div class="absolute right-0 top-0 w-32 h-32 bg-white/10 rounded-full blur-2xl -mr-10 -mt-10">
+                        </div>
+
+                        <div class="relative z-10">
+                            <div class="flex justify-between items-start mb-2">
+                                <p class="text-indigo-100 text-sm font-medium">Lương tháng {{ currentMonthDisplay }}</p>
+                                <div class="bg-white/20 p-2 rounded-lg backdrop-blur-sm">
+                                    <i class="fa-solid fa-chart-pie text-white"></i>
+                                </div>
+                            </div>
+                            <h2 class="text-4xl font-bold tracking-tight mb-6">{{ formatMoney(netSalary) }}</h2>
+
+                            <div class="grid grid-cols-2 gap-3">
+                                <div class="bg-white/10 p-2.5 rounded-lg border border-white/5 backdrop-blur-sm">
+                                    <p class="text-xs text-indigo-100 mb-0.5">Tổng giờ</p>
+                                    <p class="font-bold text-lg leading-none">{{ totalHours }}h</p>
+                                </div>
+                                <div class="bg-white/10 p-2.5 rounded-lg border border-white/5 backdrop-blur-sm">
+                                    <p class="text-xs text-indigo-100 mb-0.5">Thưởng</p>
+                                    <p class="font-bold text-lg leading-none text-emerald-300">+{{
+                                        formatCompact(totalBonus) }}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Stats -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <!-- Days Worked -->
+                        <div class="app-card p-3 flex flex-col items-center justify-center gap-1 text-center py-4">
+                            <span class="text-2xl font-bold text-slate-700">{{ daysWorked }}</span>
+                            <span class="text-[10px] text-slate-400 font-medium uppercase tracking-wider">Ngày
+                                làm</span>
+                        </div>
+                        <!-- Hourly Rate -->
+                        <div class="app-card p-3 flex flex-col items-center justify-center gap-1 text-center py-4">
+                            <span class="text-2xl font-bold text-indigo-600">{{ formatCompact(settings.hourlyRate)
+                                }}</span>
+                            <span class="text-[10px] text-slate-400 font-medium uppercase tracking-wider">Hệ số</span>
+                        </div>
+                        <!-- Parking -->
+                        <div class="app-card p-3 flex flex-col items-center justify-center gap-1 text-center py-4">
+                            <span class="text-xl font-bold text-slate-600">{{ formatCompact(totalParking) }}</span>
+                            <span class="text-[10px] text-slate-400 font-medium uppercase tracking-wider">Tiền gửi
+                                xe</span>
+                        </div>
+                        <!-- Violations -->
+                        <div class="app-card p-3 flex flex-col items-center justify-center gap-1 text-center py-4">
+                            <span class="text-xl font-bold text-red-500">{{ formatCompact(totalViolations) }}</span>
+                            <span class="text-[10px] text-slate-400 font-medium uppercase tracking-wider">Tiền
+                                Phạt</span>
+                        </div>
+                    </div>
+
+                    <!-- Recent Activity -->
+                    <div>
+                        <div class="flex justify-between items-end mb-3 px-1">
+                            <h3 class="font-bold text-slate-700 text-lg">Gần đây</h3>
+                            <button @click="currentTab = 'history'" class="text-xs text-indigo-600 font-bold">Xem tất
+                                cả</button>
+                        </div>
+                        <div class="space-y-3">
+                            <div v-for="item in recentItems" :key="item.ID" @click="editItem(item)"
+                                class="app-card p-4 flex items-center gap-4 active:scale-95 transition-transform cursor-pointer hover:bg-slate-50">
+                                <div
+                                    class="w-12 h-12 rounded-2xl bg-slate-100 flex flex-col items-center justify-center text-slate-600 border border-slate-200">
+                                    <span class="text-[10px] font-bold uppercase">{{ getDayName(item.Date) }}</span>
+                                    <span class="text-lg font-bold leading-none">{{ getDay(item.Date) }}</span>
+                                </div>
+                                <div class="flex-1">
+                                    <div class="flex items-center gap-2">
+                                        <span class="font-bold text-slate-800">{{ formatNumber(item.TotalHours) }}
+                                            giờ</span>
+                                        <span
+                                            class="text-[10px] text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">x{{
+                                            formatCompact(item.HourlyRate) }}</span>
+                                    </div>
+                                    <div class="flex gap-2 mt-1">
+                                        <span v-if="item.MorningIn" class="text-xs text-slate-400">S:
+                                            {{formatTime(item.MorningIn)}}-{{formatTime(item.MorningOut)}}</span>
+                                        <span v-if="item.AfternoonIn" class="text-xs text-slate-400">C:
+                                            {{formatTime(item.AfternoonIn)}}-{{formatTime(item.AfternoonOut)}}</span>
+                                        <span v-if="item.EveningIn" class="text-xs text-slate-400">T:
+                                            {{formatTime(item.EveningIn)}}-{{formatTime(item.EveningOut)}}</span>
+                                    </div>
+                                </div>
+                                <div class="text-right flex flex-col items-end gap-1">
+                                    <span class="font-bold text-indigo-600 text-sm">+{{
+                                        formatCompact(calculateDailyWage(item)) }}</span>
+                                    <span v-if="item.Bonus > 0"
+                                        class="text-[10px] text-emerald-600 font-bold bg-emerald-50 px-1.5 rounded">+{{
+                                        formatCompact(item.Bonus) }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. ADD ENTRY VIEW -->
+                <div v-else-if="currentTab === 'add'" key="add"
+                    class="h-full overflow-y-auto p-4 space-y-6 custom-scrollbar">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-2xl font-bold">Chấm công mới</h2>
+                        <div class="flex gap-2">
+                            <button type="button" @click="resetForm"
+                                class="w-10 h-10 rounded-full flex items-center justify-center bg-indigo-100 text-indigo-600 hover:bg-indigo-200 transition-colors"
+                                title="Làm mới / Xóa trắng">
+                                <i class="fa-solid fa-arrows-rotate"></i>
+                            </button>
+                            <button @click="toggleVoice"
+                                class="w-10 h-10 rounded-full flex items-center justify-center transition-all relative overflow-hidden"
+                                :class="isListening ? 'bg-red-500 text-white shadow-lg shadow-red-500/40 animate-pulse' : 'bg-indigo-100 text-indigo-600 hover:bg-indigo-200'">
+                                <i class="fa-solid" :class="isListening ? 'fa-microphone-lines' : 'fa-microphone'"></i>
+                                <div v-if="isListening"
+                                    class="absolute inset-0 rounded-full border-2 border-white opacity-50 animate-ping">
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Voice Guide/Status -->
+                    <div v-if="isListening"
+                        class="bg-indigo-600 text-white p-3 rounded-xl text-xs flex items-center gap-2 animate-fade-in mb-4">
+                        <i class="fa-solid fa-wave-square animate-pulse"></i>
+                        <span>Đang nghe... "Sáng 8 giờ đến 12 giờ..."</span>
+                    </div>
+
+                    <form @submit.prevent="submitForm" class="space-y-5">
+                        <!-- Date -->
+                        <div class="space-y-2">
+                            <label class="text-sm text-slate-400 ml-1">Ngày làm việc</label>
+                            <input v-model="form.date" type="date" required
+                                class="input-field w-full p-3 rounded-xl appearance-none">
+                        </div>
+
+                        <!-- Parse From Text (Smart Paste) -->
+                        <div class="app-card p-4 border-dashed border-2 border-slate-200">
+                            <label
+                                class="text-xs text-indigo-600 font-bold uppercase tracking-wide mb-2 block flex items-center gap-2">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i> Nhập nhanh từ ghi chú
+                            </label>
+                            <textarea v-model="pasteContent" @input="parsePasteContent"
+                                placeholder="Paste nội dung ghi chú ở đây để tự động điền..." rows="2"
+                                class="input-field w-full p-2 rounded-lg text-sm"></textarea>
+                        </div>
+
+                        <!-- Morning Shift -->
+                        <div class="app-card p-4 space-y-3">
+                            <h3 class="font-semibold text-slate-700 text-sm flex items-center gap-2">
+                                <i class="fa-regular fa-sun text-yellow-500"></i> Ca sáng
+                            </h3>
+                            <div class="flex gap-2">
+                                <div class="flex-1">
+                                    <label class="text-xs text-slate-500 block mb-1">Giờ vào</label>
+                                    <input v-model="form.morningIn" type="time"
+                                        class="input-field block w-full min-w-0 h-11 p-2 rounded-lg text-sm text-center appearance-none">
+                                    <button type="button" @click="setNow('morningIn')"
+                                        class="w-full mt-1 bg-emerald-100 hover:bg-emerald-200 text-emerald-700 text-[10px] font-bold py-1.5 rounded-lg transition-colors">
+                                        CHẤM VÀO
+                                    </button>
+                                </div>
+                                <div class="flex-1">
+                                    <label class="text-xs text-slate-500 block mb-1">Giờ ra</label>
+                                    <input v-model="form.morningOut" type="time"
+                                        class="input-field block w-full min-w-0 h-11 p-2 rounded-lg text-sm text-center appearance-none">
+                                    <button type="button" @click="setNow('morningOut')"
+                                        class="w-full mt-1 bg-amber-100 hover:bg-amber-200 text-amber-700 text-[10px] font-bold py-1.5 rounded-lg transition-colors">
+                                        CHẤM RA
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Afternoon Shift -->
+                        <div class="app-card p-4 space-y-3">
+                            <h3 class="font-semibold text-slate-700 text-sm flex items-center gap-2">
+                                <i class="fa-regular fa-moon text-indigo-500"></i> Ca chiều
+                            </h3>
+                            <div class="flex gap-2">
+                                <div class="flex-1">
+                                    <label class="text-xs text-slate-500 block mb-1">Giờ vào</label>
+                                    <input v-model="form.afternoonIn" type="time"
+                                        class="input-field block w-full min-w-0 h-11 p-2 rounded-lg text-sm text-center appearance-none">
+                                    <button type="button" @click="setNow('afternoonIn')"
+                                        class="w-full mt-1 bg-emerald-100 hover:bg-emerald-200 text-emerald-700 text-[10px] font-bold py-1.5 rounded-lg transition-colors">
+                                        CHẤM VÀO
+                                    </button>
+                                </div>
+                                <div class="flex-1">
+                                    <label class="text-xs text-slate-500 block mb-1">Giờ ra</label>
+                                    <input v-model="form.afternoonOut" type="time"
+                                        class="input-field block w-full min-w-0 h-11 p-2 rounded-lg text-sm text-center appearance-none">
+                                    <button type="button" @click="setNow('afternoonOut')"
+                                        class="w-full mt-1 bg-amber-100 hover:bg-amber-200 text-amber-700 text-[10px] font-bold py-1.5 rounded-lg transition-colors">
+                                        CHẤM RA
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Evening Shift -->
+                        <div class="app-card p-4 space-y-3">
+                            <h3 class="font-semibold text-slate-700 text-sm flex items-center gap-2">
+                                <i class="fa-solid fa-cloud-moon text-slate-600"></i> Ca tối
+                            </h3>
+                            <div class="flex gap-2">
+                                <div class="flex-1">
+                                    <label class="text-xs text-slate-500 block mb-1">Giờ vào</label>
+                                    <input v-model="form.eveningIn" type="time"
+                                        class="input-field block w-full min-w-0 h-11 p-2 rounded-lg text-sm text-center appearance-none">
+                                    <button type="button" @click="setNow('eveningIn')"
+                                        class="w-full mt-1 bg-emerald-100 hover:bg-emerald-200 text-emerald-700 text-[10px] font-bold py-1.5 rounded-lg transition-colors">
+                                        CHẤM VÀO
+                                    </button>
+                                </div>
+                                <div class="flex-1">
+                                    <label class="text-xs text-slate-500 block mb-1">Giờ ra</label>
+                                    <input v-model="form.eveningOut" type="time"
+                                        class="input-field block w-full min-w-0 h-11 p-2 rounded-lg text-sm text-center appearance-none">
+                                    <button type="button" @click="setNow('eveningOut')"
+                                        class="w-full mt-1 bg-amber-100 hover:bg-amber-200 text-amber-700 text-[10px] font-bold py-1.5 rounded-lg transition-colors">
+                                        CHẤM RA
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Financials -->
+                        <div class="space-y-3">
+                            <div>
+                                <label class="text-sm text-slate-400 ml-1">Tiền thưởng (nếu có)</label>
+                                <div class="relative">
+                                    <input v-model.number="form.bonus" type="number" placeholder="0"
+                                        class="input-field block w-full min-w-0 h-11 p-3 pl-10 rounded-xl appearance-none">
+                                    <div class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500">₫</div>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="text-sm text-slate-400 ml-1">Gửi xe / Phụ phí khác</label>
+                                <div class="relative">
+                                    <input v-model.number="form.parking" type="number" placeholder="0"
+                                        class="input-field block w-full min-w-0 h-11 p-3 pl-10 rounded-xl appearance-none">
+                                    <div class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500">₫</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Advance Payment (Added) -->
+                        <div class="space-y-3">
+                            <div>
+                                <label class="text-sm text-slate-400 ml-1">Tiền ứng trước</label>
+                                <div class="flex gap-2">
+                                    <div class="relative flex-1">
+                                        <input v-model.number="form.advanceMoney" type="number" placeholder="Số tiền"
+                                            class="input-field block w-full min-w-0 h-11 p-3 pl-10 rounded-xl appearance-none">
+                                        <div class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500">₫</div>
+                                    </div>
+                                    <div class="flex-1">
+                                        <input v-model="form.advanceDesc" type="text" placeholder="Nội dung"
+                                            class="input-field block w-full min-w-0 h-11 p-3 rounded-xl appearance-none">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Violations -->
+                        <div v-if="showViolations" class="app-card p-4 bg-red-50/50 border-red-100 animate-fade-in">
+                            <h3 class="text-red-500 text-sm font-semibold mb-3">Vi phạm / Phạt</h3>
+                            <div class="space-y-3">
+                                <input v-model.number="form.violationMoney" type="number" placeholder="Số tiền phạt"
+                                    class="input-field w-full p-2 rounded-lg text-sm">
+                                <input v-model="form.violationDesc" type="text" placeholder="Lý do..."
+                                    class="input-field w-full p-2 rounded-lg text-sm">
+                            </div>
+                        </div>
+                        <button type="button" @click="showViolations = !showViolations"
+                            class="text-xs text-slate-500 hover:text-indigo-600 flex items-center gap-1">
+                            <i :class="showViolations ? 'fa-solid fa-minus' : 'fa-solid fa-plus'"></i> {{ showViolations
+                            ? 'Ẩn' : 'Thêm' }} mục phạt
+                        </button>
+
+                        <!-- Submit Button -->
+                        <div class="pt-4">
+                            <button type="submit" :disabled="loading"
+                                class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-4 rounded-2xl shadow-lg shadow-indigo-600/30 active:scale-95 transition-all flex items-center justify-center gap-2">
+                                <span v-if="!loading">Lưu thông tin</span>
+                                <span v-else>Đang lưu...</span>
+                                <i v-if="!loading" class="fa-solid fa-paper-plane"></i>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- 3. HISTORY VIEW -->
+                <div v-if="currentTab === 'history'" key="history"
+                    class="h-full flex flex-col relative overflow-hidden">
+
+                    <!-- Fixed Header inside Main (No Sticky needed as main doesn't scroll) -->
+                    <div
+                        class="bg-slate-50/95 backdrop-blur-sm pt-4 pb-4 px-4 shadow-sm border-b border-slate-100/50 z-20">
+                        <!-- Month Navigation -->
+                        <div
+                            class="flex items-center justify-between mb-3 bg-white p-2 rounded-2xl shadow-sm border border-slate-100">
+                            <button @click="prevMonth"
+                                class="w-10 h-10 flex items-center justify-center rounded-xl hover:bg-slate-100 text-slate-500 transition-colors">
+                                <i class="fa-solid fa-chevron-left"></i>
+                            </button>
+
+                            <div class="relative group cursor-pointer" @click="triggerMonthPicker">
+                                <div class="flex flex-col items-center">
+                                    <span class="font-bold text-lg text-slate-800">{{ historyDisplayMonth }}</span>
+                                    <span
+                                        class="text-[10px] text-slate-400 font-medium bg-slate-100 px-2 py-0.5 rounded-full">{{
+                                        historyMonthItems.length }} ngày công</span>
+                                </div>
+                                <!-- Hidden Month Picker -->
+                                <input ref="monthPickerInput" type="month" @change="onMonthPick"
+                                    class="absolute inset-0 opacity-0 cursor-pointer pointer-events-none">
+                            </div>
+
+                            <button @click="nextMonth"
+                                class="w-10 h-10 flex items-center justify-center rounded-xl hover:bg-slate-100 text-slate-500 transition-colors">
+                                <i class="fa-solid fa-chevron-right"></i>
+                            </button>
+                        </div>
+
+                        <!-- Total for Month -->
+                        <!-- Total for Month -->
+                        <div class="grid grid-cols-2 gap-4 text-center mt-2 px-4">
+                            <div class="bg-indigo-50/50 p-3 rounded-2xl border border-indigo-100">
+                                <p class="text-[10px] text-indigo-400 font-bold uppercase tracking-wider mb-1">Tổng
+                                    lương</p>
+                                <p class="text-lg font-bold text-indigo-700">{{ formatMoney(historyMonthTotal) }}</p>
+                            </div>
+                            <div class="bg-indigo-50/50 p-3 rounded-2xl border border-indigo-100">
+                                <p class="text-[10px] text-indigo-400 font-bold uppercase tracking-wider mb-1">Tổng giờ
+                                </p>
+                                <p class="text-lg font-bold text-indigo-700">{{ formatNumber(historyMonthHours) }}h</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- List Container (Scrolls independently) -->
+                    <div class="flex-1 overflow-y-auto p-4 space-y-3 custom-scrollbar" @scroll="handleListScroll">
+                        <div v-for="item in visibleHistoryItems" :key="item.ID" @click="editItem(item)"
+                            class="app-card p-4 relative group hover:border-indigo-200 transition-colors cursor-pointer active:scale-95">
+                            <div class="flex justify-between items-start mb-2">
+                                <div class="flex items-center gap-3">
+                                    <div
+                                        class="w-12 h-12 rounded-2xl bg-slate-100 flex flex-col items-center justify-center text-slate-600 border border-slate-200">
+                                        <span class="text-[10px] font-bold uppercase">{{ getDayName(item.Date) }}</span>
+                                        <span class="text-lg font-bold leading-none">{{ getDay(item.Date) }}</span>
+                                    </div>
+                                    <div>
+                                        <div class="font-bold text-slate-800 text-lg flex items-center gap-2">
+                                            {{ formatMoney(calculateDailyWage(item)) }}
+                                        </div>
+                                        <div class="text-xs text-slate-500 font-medium mt-0.5">
+                                            {{ formatNumber(item.TotalHours) }}h <span class="text-slate-300">|</span>
+                                            <span class="text-slate-500">x{{ formatCompact(item.HourlyRate) }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <button @click.stop="deleteItem(item.ID)"
+                                    class="w-8 h-8 rounded-full flex items-center justify-center text-slate-300 hover:text-red-500 hover:bg-red-50 transition-colors">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </div>
+
+                            <!-- Badges -->
+                            <div class="flex flex-wrap gap-2 mt-2">
+                                <span v-if="item.Bonus > 0"
+                                    class="text-[10px] font-bold bg-green-50 text-green-600 px-2 py-1 rounded inline-flex items-center gap-1">
+                                    <i class="fa-solid fa-gift"></i> +{{ formatCompact(item.Bonus) }}
+                                </span>
+                                <span v-if="item.AdvanceMoney > 0"
+                                    class="text-[10px] font-bold bg-blue-50 text-blue-600 px-2 py-1 rounded inline-flex items-center gap-1">
+                                    <i class="fa-solid fa-money-bill-wave"></i> +{{ formatCompact(item.AdvanceMoney) }}
+                                </span>
+                                <span v-if="item.ViolationsMoney > 0"
+                                    class="text-[10px] font-bold bg-red-50 text-red-500 px-2 py-1 rounded inline-flex items-center gap-1">
+                                    <i class="fa-solid fa-circle-exclamation"></i> -{{
+                                    formatCompact(item.ViolationsMoney) }}
+                                </span>
+                                <span v-if="item.ParkingCost > 0"
+                                    class="text-[10px] font-bold bg-slate-100 text-slate-500 px-2 py-1 rounded inline-flex items-center gap-1">
+                                    <i class="fa-solid fa-motorcycle"></i> -{{ formatCompact(item.ParkingCost) }}
+                                </span>
+                            </div>
+
+                            <!-- Time Breakdown -->
+                            <div
+                                class="mt-3 pt-3 border-t border-slate-100 grid grid-cols-2 gap-2 text-xs text-slate-500">
+                                <div class="flex items-center gap-2">
+                                    <i class="fa-regular fa-sun text-amber-500"></i>
+                                    <span v-if="item.MorningIn && item.MorningOut">{{ formatTime(item.MorningIn) }} - {{
+                                        formatTime(item.MorningOut) }}</span>
+                                    <span v-else class="text-slate-300">Nghỉ</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <i class="fa-regular fa-moon text-indigo-500"></i>
+                                    <span v-if="item.AfternoonIn && item.AfternoonOut">{{ formatTime(item.AfternoonIn)
+                                        }} - {{
+                                        formatTime(item.AfternoonOut) }}</span>
+                                    <span v-else class="text-slate-300">Nghỉ</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <i class="fa-solid fa-cloud-moon text-slate-600"></i>
+                                    <span v-if="item.EveningIn && item.EveningOut">{{ formatTime(item.EveningIn)
+                                        }} - {{
+                                        formatTime(item.EveningOut) }}</span>
+                                    <span v-else class="text-slate-300">Nghỉ</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div v-if="historyMonthItems.length === 0" class="text-center py-20 text-slate-400">
+                            <div
+                                class="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl grayscale opacity-50">
+                                📅
+                            </div>
+                            <p class="text-sm">Không có chấm công tháng này</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. SETTINGS VIEW -->
+                <div v-else-if="currentTab === 'settings'" key="settings"
+                    class="h-full overflow-y-auto p-4 space-y-6 custom-scrollbar">
+                    <h2 class="text-2xl font-bold">Cài đặt</h2>
+
+                    <div class="app-card p-5 space-y-4">
+                        <h3 class="font-semibold border-b border-slate-100 pb-2 text-slate-700">Kết nối</h3>
+                        <div class="space-y-2">
+                            <label class="text-sm text-slate-500">Google Apps Script URL</label>
+                            <input v-model="settings.apiUrl" type="text" placeholder="https://script.google.com/..."
+                                class="input-field w-full p-2 rounded-lg text-xs">
+                            <p class="text-[10px] text-slate-400">Chỉ cần nhập một lần, hệ thống sẽ tự lưu.</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <input type="checkbox" v-model="settings.mockMode" id="mockMode"
+                                class="rounded bg-slate-200 border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                            <label for="mockMode" class="text-sm text-slate-700">Chế độ Dùng Thử (Mock Mode)</label>
+                        </div>
+                    </div>
+
+                    <div class="app-card p-5 space-y-4">
+                        <h3 class="font-semibold border-b border-slate-100 pb-2 text-slate-700">Cấu hình Lương</h3>
+                        <div class="space-y-2">
+                            <label class="text-sm text-slate-500">Lương theo giờ (VNĐ)</label>
+                            <input v-model.number="settings.hourlyRate" type="number"
+                                class="input-field w-full p-2 rounded-lg text-sm">
+                        </div>
+                    </div>
+
+                    <button @click="saveSettings"
+                        class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 rounded-xl text-sm shadow-lg shadow-indigo-600/20 active:scale-95 transition-all mb-4">Lưu
+                        cài đặt</button>
+
+                    <div class="app-card p-5 space-y-4">
+                        <h3 class="font-semibold border-b border-slate-100 pb-2 text-slate-700">Dữ liệu</h3>
+
+                        <div class="space-y-2">
+                            <label class="text-xs text-slate-500 font-bold">Chọn tháng xuất báo cáo</label>
+                            <select v-model="exportMonth"
+                                class="input-field w-full p-2 rounded-lg text-sm bg-white border border-slate-200">
+                                <option value="all">Toàn bộ dữ liệu</option>
+                                <option v-for="m in availableMonths" :key="m.value" :value="m.value">
+                                    {{ m.label }}
+                                </option>
+                            </select>
+                        </div>
+
+                        <button @click="exportToCSV"
+                            class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl text-sm shadow-lg shadow-emerald-600/20 active:scale-95 transition-all flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-file-csv"></i> Xuất dữ liệu CSV
+                        </button>
+                    </div>
+
+                    <div class="text-center">
+                        <p class="text-[10px] text-slate-400 mt-4">Phiên bản 1.0.0 • Xây dựng bởi AntiGravity</p>
+                    </div>
+                </div>
+
+            </transition>
+        </main>
+
+        <!-- Floating Bottom Navigation -->
+        <nav
+            class="fixed bottom-4 left-1/2 -translate-x-1/2 app-card px-6 py-3 rounded-full gap-8 z-50 flex shadow-xl border border-white/50 backdrop-blur-xl bg-white/90">
+            <button @click="currentTab = 'home'"
+                :class="`nav-item text-xl hover:text-indigo-600 transition-colors ${currentTab === 'home' ? 'active' : 'text-slate-400'}`">
+                <i class="fa-solid fa-house"></i>
+            </button>
+            <button @click="currentTab = 'add'"
+                :class="`nav-item text-xl hover:text-indigo-600 transition-colors ${currentTab === 'add' ? 'active' : 'text-slate-400'}`">
+                <i class="fa-solid fa-circle-plus"></i>
+            </button>
+            <button @click="currentTab = 'history'"
+                :class="`nav-item text-xl hover:text-indigo-600 transition-colors ${currentTab === 'history' ? 'active' : 'text-slate-400'}`">
+                <i class="fa-solid fa-clock-rotate-left"></i>
+            </button>
+            <button @click="currentTab = 'settings'"
+                :class="`nav-item text-xl hover:text-indigo-600 transition-colors ${currentTab === 'settings' ? 'active' : 'text-slate-400'}`">
+                <i class="fa-solid fa-gear"></i>
+            </button>
+        </nav>
+
+    </div>
+
+    <!-- MAIN LOGIC -->
+    <script>
+        const { createApp, ref, computed, onMounted, reactive, watch } = Vue;
+
+        createApp({
+            setup() {
+                // Helper for Local Date String (YYYY-MM-DD)
+                const getTodayString = () => {
+                    const d = new Date();
+                    const year = d.getFullYear();
+                    const month = String(d.getMonth() + 1).padStart(2, '0');
+                    const day = String(d.getDate()).padStart(2, '0');
+                    return `${year}-${month}-${day}`;
+                };
+
+                // State
+                const currentTab = ref('home');
+                const loading = ref(false);
+                const notification = reactive({ show: false, message: '', type: 'success' });
+                const currentDateStr = ref(new Date().toLocaleDateString('vi-VN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }));
+
+                // History View State
+                const historyDate = ref(new Date());
+                const visibleHistoryCount = ref(10);
+                const monthPickerInput = ref(null);
+
+                // Settings
+                const settings = reactive({
+                    apiUrl: localStorage.getItem('salary_app_api_url') || '',
+                    mockMode: !localStorage.getItem('salary_app_api_url'),
+                    currentUser: 'Khánh Linh', // Locked to Khánh Linh
+                    hourlyRate: parseFloat(localStorage.getItem('salary_app_rate')) || 25000
+                });
+
+                // Data
+                const items = ref([]);
+                const selectedFilterMonth = ref(new Date().getMonth()); // Keep for dashboard calculation only
+
+                // Form
+                const form = reactive({
+                    date: getTodayString(),
+                    morningIn: '',
+                    morningOut: '',
+                    afternoonIn: '',
+                    afternoonOut: '',
+                    eveningIn: '',
+                    eveningOut: '',
+                    bonus: null,
+                    parking: 5000,
+                    violationMoney: null,
+                    violationDesc: '',
+                    advanceMoney: null,
+                    advanceDesc: '',
+                    notes: '',
+                    totalHours: 0
+                });
+                const pasteContent = ref('');
+                const showViolations = ref(false);
+
+                // Voice Recognition State
+                const isListening = ref(false);
+                let recognition = null;
+                // Edit Modal Logic
+                const showEditModal = ref(false);
+                const editingId = ref(null);
+                const editForm = reactive({
+                    date: '',
+                    morningIn: '',
+                    morningOut: '',
+                    afternoonIn: '',
+                    afternoonOut: '',
+                    eveningIn: '',
+                    eveningOut: '',
+                    bonus: null,
+                    parking: null,
+                    violationMoney: null,
+                    violationDesc: '',
+                    advanceMoney: null,
+                    advanceDesc: '',
+                    notes: '',
+                    totalHours: 0
+                });
+
+                // Export Settings
+                const exportMonth = ref(getTodayString().slice(0, 7)); // YYYY-MM
+
+                // --- COMPUTED PROPERTIES ---
+
+                // Helper: Calculate wage for a single item
+                // Helper: Calculate wage for a single item
+                const calculateDailyWage = (item) => {
+                    const rate = parseFloat(item.HourlyRate) || settings.hourlyRate;
+                    const hours = parseFloat(item.TotalHours) || 0;
+                    const bonus = parseInt(item.Bonus) || 0;
+                    // Only substract Violations, Parking is not a deduction
+                    const deduc = (parseInt(item.ViolationsMoney) || 0);
+                    const advance = (parseInt(item.AdvanceMoney) || 0);
+                    const parking = (parseInt(item.ParkingCost) || 0);
+                    return (hours * rate) + bonus - deduc + advance + parking;
+                };
+
+                // Sort all items desc
+                const sortedItems = computed(() => {
+                    return [...items.value].sort((a, b) => new Date(b.Date) - new Date(a.Date));
+                });
+
+                // Filter items for "Khánh Linh" ONLY
+                const filteredItems = computed(() => {
+                    return sortedItems.value.filter(item => item.User === 'Khánh Linh');
+                });
+
+                // HISTORY VIEW COMPUTED
+                const historyMonthItems = computed(() => {
+                    return filteredItems.value.filter(item => {
+                        const d = new Date(item.Date);
+                        return d.getMonth() === historyDate.value.getMonth() &&
+                            d.getFullYear() === historyDate.value.getFullYear();
+                    });
+                });
+
+                const visibleHistoryItems = computed(() => {
+                    return historyMonthItems.value.slice(0, visibleHistoryCount.value);
+                });
+
+                const historyDisplayMonth = computed(() => {
+                    return `Tháng ${historyDate.value.getMonth() + 1}/${historyDate.value.getFullYear()}`;
+                });
+
+                const historyMonthTotal = computed(() => {
+                    return historyMonthItems.value.reduce((total, curr) => total + calculateDailyWage(curr), 0);
+                });
+
+                const historyMonthHours = computed(() => {
+                    return historyMonthItems.value.reduce((total, curr) => total + (parseFloat(curr.TotalHours) || 0), 0);
+                });
+
+                // DASHBOARD COMPUTED
+                const recentItems = computed(() => filteredItems.value.slice(0, 5));
+
+                // DASHBOARD: Only show stats for THIS MONTH
+                const currentMonthDisplay = computed(() => selectedFilterMonth.value + 1);
+
+                const currentMonthItems = computed(() => {
+                    return filteredItems.value.filter(item => {
+                        const d = new Date(item.Date);
+                        return d.getMonth() === selectedFilterMonth.value && d.getFullYear() === new Date().getFullYear();
+                    });
+                });
+
+                const totalHours = computed(() => currentMonthItems.value.reduce((acc, curr) => acc + (parseFloat(curr.TotalHours) || 0), 0).toFixed(2));
+                const totalBonus = computed(() => currentMonthItems.value.reduce((acc, curr) => acc + (parseInt(curr.Bonus) || 0), 0));
+                const totalDeductions = computed(() => currentMonthItems.value.reduce((acc, curr) => acc + (parseInt(curr.ViolationsMoney) || 0) + (parseInt(curr.ParkingCost) || 0), 0));
+
+                // Separate Metrics for Display
+                const totalParking = computed(() => currentMonthItems.value.reduce((acc, curr) => acc + (parseInt(curr.ParkingCost) || 0), 0));
+                const totalViolations = computed(() => currentMonthItems.value.reduce((acc, curr) => acc + (parseInt(curr.ViolationsMoney) || 0), 0));
+
+                const daysWorked = computed(() => currentMonthItems.value.length);
+
+                const netSalary = computed(() => {
+                    return currentMonthItems.value.reduce((total, curr) => total + calculateDailyWage(curr), 0);
+                });
+
+                // Get list of available months from data
+                const availableMonths = computed(() => {
+                    const map = new Set();
+                    items.value.forEach(item => {
+                        if (!item.Date) return;
+                        const d = new Date(item.Date);
+                        if (isNaN(d.getTime())) return;
+                        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+                        map.add(key);
+                    });
+                    return Array.from(map).sort().reverse().map(key => {
+                        const [y, m] = key.split('-');
+                        return { value: key, label: `Tháng ${m}/${y}` };
+                    });
+                });
+
+                // --- METHODS ---
+
+                const prevMonth = () => {
+                    historyDate.value = new Date(historyDate.value.getFullYear(), historyDate.value.getMonth() - 1, 1);
+                    visibleHistoryCount.value = 10; // Reset scroll
+                };
+
+                const nextMonth = () => {
+                    historyDate.value = new Date(historyDate.value.getFullYear(), historyDate.value.getMonth() + 1, 1);
+                    visibleHistoryCount.value = 10; // Reset scroll
+                };
+
+                const triggerMonthPicker = () => {
+                    if (monthPickerInput.value) monthPickerInput.value.showPicker();
+                };
+
+                const onMonthPick = (e) => {
+                    const [y, m] = e.target.value.split('-');
+                    historyDate.value = new Date(y, m - 1, 1);
+                    visibleHistoryCount.value = 10;
+                };
+
+                const handleListScroll = (e) => {
+                    const el = e.target;
+                    // Check if scrolled near bottom (50px buffer)
+                    if (el.scrollHeight - el.scrollTop - el.clientHeight < 50) {
+                        if (visibleHistoryCount.value < historyMonthItems.value.length) {
+                            visibleHistoryCount.value += 5;
+                        }
+                    }
+                };
+
+                // (Duplicate onMounted removed)
+
+                const showNotification = (msg, type = 'success') => {
+                    notification.message = msg;
+                    notification.type = type;
+                    notification.show = true;
+                    setTimeout(() => notification.show = false, 2000);
+                };
+
+                const formatMoney = (val) => {
+                    return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(val);
+                };
+
+                const formatNumber = (val) => {
+                    if (val === null || val === undefined || isNaN(val)) return '0';
+                    return new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 }).format(val);
+                };
+
+                const formatCompact = (val) => {
+                    return new Intl.NumberFormat('vi-VN', { notation: "compact", compactDisplay: "short", maximumFractionDigits: 1 }).format(val);
+                };
+
+                const formatDate = (dateStr) => {
+                    const d = new Date(dateStr);
+                    return `${d.getDate()}/${d.getMonth() + 1}`;
+                };
+
+                const getDay = (dateStr) => {
+                    return new Date(dateStr).getDate();
+                };
+
+                const getDayName = (dateStr) => {
+                    const days = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+                    return days[new Date(dateStr).getDay()];
+                };
+
+                const calcHoursDiff = (start, end) => {
+                    if (!start || !end) return 0;
+                    // Handle "1899-12-30T08:00:00.000Z" format from Sheets
+                    const parseTime = (t) => {
+                        if (t.includes('T')) {
+                            const d = new Date(t);
+                            // Convert to HH:mm, handling timezone if needed, 
+                            // but Sheets often returns "1899..." in Z. 
+                            // If simple string "08:00", return as is.
+                            return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false });
+                        }
+                        return t;
+                    };
+
+                    const time1 = parseTime(start);
+                    const time2 = parseTime(end);
+
+                    const [h1, m1] = time1.split(':').map(Number);
+                    const [h2, m2] = time2.split(':').map(Number);
+                    const d1 = new Date(0, 0, 0, h1, m1);
+                    const d2 = new Date(0, 0, 0, h2, m2);
+                    let diff = (d2 - d1) / 1000 / 60 / 60; // hours
+                    if (diff < 0) diff += 24; // Handle Next Day wrapping (e.g. 22:00 -> 01:00)
+                    return diff > 0 ? diff : 0;
+                };
+
+                const setNow = (field) => {
+                    const now = new Date();
+                    const timeStr = now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false });
+                    form[field] = timeStr;
+                    showNotification('Đã chấm giờ: ' + timeStr);
+                };
+
+                const formatTime = (timeStr) => {
+                    if (!timeStr) return '';
+                    // If it's a full ISO date string (common from Google Sheets scripts)
+                    if (timeStr.includes('T') || timeStr.includes('1899-')) {
+                        try {
+                            const d = new Date(timeStr);
+                            if (isNaN(d.getTime())) return timeStr;
+                            // Force 2-digit format HH:mm
+                            return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false });
+                        } catch (e) { return timeStr; }
+                    }
+                    // If it's like "8:00:00", trim seconds
+                    if (timeStr.split(':').length === 3) {
+                        return timeStr.substring(0, 5);
+                    }
+                    return timeStr;
+                };
+
+                // VOICE RECOGNITION Logic
+                const initSpeech = () => {
+                    if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                        recognition = new SpeechRecognition();
+                        recognition.lang = 'vi-VN';
+                        recognition.continuous = false;
+                        recognition.interimResults = false;
+
+                        recognition.onstart = () => { isListening.value = true; };
+                        recognition.onend = () => { isListening.value = false; };
+                        recognition.onerror = (event) => {
+                            console.error(event.error);
+                            isListening.value = false;
+                            showNotification('Lỗi nhận dạng giọng nói: ' + event.error, 'error');
+                        };
+
+                        recognition.onresult = (event) => {
+                            const transcript = event.results[0][0].transcript;
+                            showNotification(`Đã nghe: "${transcript}"`);
+                            analyzeSpeech(transcript);
+                        };
+                    } else {
+                        showNotification('Trình duyệt không hỗ trợ giọng nói', 'error');
+                    }
+                };
+
+                const toggleVoice = () => {
+                    if (!recognition) initSpeech();
+                    if (isListening.value) {
+                        recognition.stop();
+                    } else {
+                        recognition.start();
+                    }
+                };
+
+                const analyzeSpeech = (text) => {
+                    let lower = text.toLowerCase()
+                        .replace(/rưỡi/g, '30')
+                        .replace(/kém/g, 'minus') // TODO: Handle minus logic
+                        .replace(/k/g, '000')
+                        .replace(/chục/g, '0')
+                        .replace(/phút/g, '')
+                        .replace(/giây/g, '');
+                    // REMOVED dangerous .replace(/g/g, ':') and /h/g which corrupted "chiều", "giờ"
+
+                    // Helper: Extract Money
+                    const extractMoney = (str, keywords) => {
+                        for (const key of keywords) {
+                            if (str.includes(key)) {
+                                const afterKey = str.split(key)[1];
+                                const match = afterKey.match(/(\d+(?:[.,]\d+)?)\s*(nghìn|trăm|triệu|đồng)?/);
+                                if (match) {
+                                    let val = parseFloat(match[1].replace(/[.,]/g, ''));
+                                    const unit = match[2];
+                                    if (unit === 'nghìn') val *= 1000;
+                                    else if (unit === 'trăm') val *= 100;
+                                    else if (unit === 'triệu') val *= 1000000;
+
+                                    if ((key.includes('xe') || key.includes('thưởng')) && val < 500 && val > 0) val *= 1000;
+                                    return val;
+                                }
+                            }
+                        }
+                        return null;
+                    };
+
+                    // Improved Regex for Time: matches "8:30", "8h30", "8g30", "8 giờ 30", "8 30"
+                    const extractTime = (str) => {
+                        // Look for HH:MM pattern first
+                        // Separators: "giờ", ":", "h", "g", or just space
+                        const matches = str.match(/(\d{1,2})(?:\s*(?:giờ|:|h|g|)\s*)(\d{1,2})/);
+
+                        if (matches) {
+                            let h = parseInt(matches[1]);
+                            let m = parseInt(matches[2]);
+                            return { h, m };
+                        }
+
+                        // Fallback: HH only. Explicitly looks for "8 giờ", "8h", "8g", "8:"
+                        const hourMatch = str.match(/(\d{1,2})\s*(?:giờ|:|h|g)/);
+                        if (hourMatch) {
+                            return { h: parseInt(hourMatch[1]), m: 0 };
+                        }
+
+                        return null;
+                    };
+
+                    // NOTES Parsing
+                    let cleanText = lower;
+                    if (lower.includes('ghi chú') || lower.includes('nội dung') || lower.includes('lưu ý')) {
+                        const splitArr = lower.split(/ghi chú|nội dung|lưu ý/);
+                        cleanText = splitArr[0];
+                        const note = splitArr[1].trim();
+                        pasteContent.value = note.charAt(0).toUpperCase() + note.slice(1);
+                    }
+
+                    // --- PARSE TIMES ---
+                    let sangPart = '';
+                    let chieuPart = '';
+
+                    if (cleanText.includes('chiều')) {
+                        const parts = cleanText.split('chiều');
+                        sangPart = parts[0];
+                        chieuPart = parts[1];
+                    } else if (cleanText.includes('sáng')) {
+                        sangPart = cleanText.split('sáng')[1];
+                    } else {
+                        sangPart = cleanText;
+                    }
+
+                    const processPart = (part, isAfternoon) => {
+                        const times = [];
+                        if (!part) return times;
+                        // Clean extra spaces
+                        part = part.replace(/\s+/g, ' ').trim();
+
+                        // Try to match specific words in sliding window
+                        const words = part.split(' ');
+
+                        for (let i = 0; i < words.length; i++) {
+                            // Take 3 words window to catch "8" "giờ" "30"
+                            const slice = words.slice(i, i + 3).join(' ');
+                            const time = extractTime(slice);
+
+                            if (time && time.h <= 24) {
+                                if (isAfternoon && time.h < 12 && time.h > 0) time.h += 12;
+                                const timeStr = `${time.h.toString().padStart(2, '0')}:${time.m.toString().padStart(2, '0')}`;
+                                if (!times.includes(timeStr)) times.push(timeStr);
+
+                                // Optimization: Skip next words if we successfully parsed a time
+                                // "8 giờ 30" -> 3 words. heuristic skip
+                                if (slice.includes('giờ') || slice.includes(':')) i += 1;
+                            }
+                        }
+                        return times;
+                    };
+
+                    const morningTimes = processPart(sangPart, false);
+                    const afternoonTimes = processPart(chieuPart, true);
+
+                    if (morningTimes.length >= 1) form.morningIn = morningTimes[0];
+                    if (morningTimes.length >= 2) form.morningOut = morningTimes[1];
+
+                    if (afternoonTimes.length >= 1) form.afternoonIn = afternoonTimes[0];
+                    if (afternoonTimes.length >= 2) form.afternoonOut = afternoonTimes[1];
+
+                    // --- PARSE MONEY ---
+                    const bonus = extractMoney(lower, ['thưởng', 'bonus']);
+                    if (bonus !== null) form.bonus = bonus;
+
+                    const parking = extractMoney(lower, ['gửi xe', 'giữ xe', 'xe']);
+                    if (parking !== null) form.parking = parking;
+
+                    if (morningTimes.length > 0 || afternoonTimes.length > 0 || bonus !== null || parking !== null || pasteContent.value) {
+                        showNotification('Đã điền tự động!');
+                    } else {
+                        showNotification('Không rõ thông tin, thử lại nhé', 'error');
+                        if (!pasteContent.value) pasteContent.value = text;
+                    }
+                };
+
+                const parsePasteContent = () => {
+                    // Simple regex heuristics for User's note format request
+                    // "Ngày 1/1 sáng 8h-12h chiều 13h-17h" example
+                    const txt = pasteContent.value.toLowerCase();
+
+
+                    // Try to extract date
+                    // Just basic implementation for demo
+                    if (txt.includes('sáng')) {
+                        // This is very loose, assumes user follows a pattern or just types times. 
+                        // Advanced parsing can be added later.
+                        // For now, let's just clear for the user to type manually if it fails
+                    }
+                };
+
+                // DATA OPERATIONS
+
+                // Load Draft on Init
+                const loadDraft = () => {
+                    const draft = localStorage.getItem('salary_app_draft');
+                    if (draft) {
+                        try {
+                            const parsed = JSON.parse(draft);
+                            Object.assign(form, parsed);
+                            // console.log("Draft loaded");
+                        } catch (e) {
+                            console.error("Error loading draft", e);
+                        }
+                    }
+                };
+
+                const fetchData = async (isBackground = false) => {
+                    if (!isBackground) loading.value = true;
+
+                    if (settings.mockMode) {
+                        // MOCK DATA
+                        setTimeout(() => {
+                            if (items.value.length === 0) {
+                                items.value = [
+                                    { ID: '1', User: 'User 1', Date: new Date().toISOString(), TotalHours: 8, Bonus: 50000, ViolationsMoney: 0, MorningIn: '08:00', MorningOut: '12:00', AfternoonIn: '13:00', AfternoonOut: '17:00' },
+                                    { ID: '2', User: 'User 1', Date: new Date(Date.now() - 86400000).toISOString(), TotalHours: 4, Bonus: 0, ViolationsMoney: 0, MorningIn: '08:00', MorningOut: '12:00', AfternoonIn: '', AfternoonOut: '' }
+                                ];
+                            }
+                            if (!isBackground) loading.value = false;
+                        }, 500);
+                        return;
+                    }
+
+                    if (!settings.apiUrl) {
+                        if (!isBackground) loading.value = false;
+                        return;
+                    }
+
+                    try {
+                        const res = await fetch(settings.apiUrl);
+                        const json = await res.json();
+                        if (json.status === 'success') {
+                            items.value = json.data;
+                            if (isBackground) console.log('Background sync complete');
+                        } else {
+                            showNotification('Lỗi tải dữ liệu', 'error');
+                        }
+                    } catch (e) {
+                        showNotification('Không thể kết nối Server', 'error');
+                        console.error(e);
+                    } finally {
+                        if (!isBackground) loading.value = false;
+                    }
+                };
+
+                const submitForm = async () => {
+                    // CHECK DUPLICATES FIRST
+                    // Fix: Compare PARSED DATES in Local Time, not string/UTC
+                    const existingItem = items.value.find(item => {
+                        const d = new Date(item.Date);
+                        if (isNaN(d.getTime())) return false;
+                        const y = d.getFullYear();
+                        const m = String(d.getMonth() + 1).padStart(2, '0');
+                        const day = String(d.getDate()).padStart(2, '0');
+                        const localDateStr = `${y}-${m}-${day}`;
+                        return localDateStr === form.date;
+                    });
+
+                    if (existingItem) {
+                        editItem(existingItem);
+                        showNotification('Ngày này đã có chấm công! Đang mở chế độ sửa...', 'warning');
+                        return;
+                    }
+
+                    // Calculate Total Hours
+                    const morning = calcHoursDiff(form.morningIn, form.morningOut);
+                    const afternoon = calcHoursDiff(form.afternoonIn, form.afternoonOut);
+                    const evening = calcHoursDiff(form.eveningIn, form.eveningOut);
+                    const total = parseFloat((morning + afternoon + evening).toFixed(2));
+
+                    // VALIDATION FOR NEW ENTRIES
+                    if (total === 0) {
+                        showNotification('Chưa có dữ liệu chấm công. Vui lòng điền giờ làm!', 'error');
+                        return;
+                    }
+
+                    const payload = {
+                        user: 'Khánh Linh', // Always Khánh Linh
+                        date: form.date,
+                        morningIn: form.morningIn,
+                        morningOut: form.morningOut,
+                        afternoonIn: form.afternoonIn,
+                        afternoonOut: form.afternoonOut,
+                        eveningIn: form.eveningIn,
+                        eveningOut: form.eveningOut,
+                        bonus: form.bonus,
+                        parking: form.parking,
+                        violationMoney: form.violationMoney,
+                        violationDesc: form.violationDesc,
+                        advanceMoney: form.advanceMoney,
+                        advanceDesc: form.advanceDesc,
+                        totalHours: total,
+                        hourlyRate: settings.hourlyRate, // Snapshot current rate
+                        notes: pasteContent.value
+                    };
+
+                    // OPTIMISTIC UI UPDATE
+                    // 1. Add to local list immediately
+                    const optimisticId = 'temp_' + Date.now();
+                    const optimisticItem = {
+                        ...payload,
+                        ID: optimisticId,
+                        TotalHours: total,
+                        Bonus: payload.bonus || 0,
+                        ViolationsMoney: payload.violationMoney || 0,
+                        AdvanceMoney: payload.advanceMoney || 0,
+                        AdvanceDesc: payload.advanceDesc || '',
+                        ParkingCost: payload.parking || 0,
+                        HourlyRate: payload.hourlyRate,
+                        Date: new Date(form.date).toISOString() // Temporarily use ISO for display
+                    };
+
+                    items.value.unshift(optimisticItem);
+                    showNotification('Đã lưu dữ liệu!'); // Notify success immediately
+
+                    // 2. Reset form immediately
+                    resetForm();
+                    currentTab.value = 'home';
+                    localStorage.removeItem('salary_app_draft');
+
+                    // 3. Background Sync
+                    if (settings.mockMode) return;
+
+                    try {
+                        const res = await fetch(settings.apiUrl, {
+                            method: 'POST',
+                            mode: 'no-cors',
+                            headers: { 'Content-Type': 'text/plain' },
+                            body: JSON.stringify({ action: 'add', payload: payload })
+                        });
+
+                        // Wait briefly for Server to process
+                        await new Promise(r => setTimeout(r, 500));
+
+                        // Silent Re-fetch to confirm ID and ensure data consistency
+                        // "load lại thật nhanh" without refresh
+                        await fetchData(true);
+
+                    } catch (e) {
+                        // Rollback if fail
+                        items.value = items.value.filter(i => i.ID !== optimisticId);
+                        showNotification('Lỗi lưu server! Vui lòng thử lại.', 'error');
+                        console.error(e);
+                    }
+                };
+
+
+
+                const updateEntry = async () => {
+                    // Calculate Total Hours for Edit
+                    const morning = calcHoursDiff(editForm.morningIn, editForm.morningOut);
+                    const afternoon = calcHoursDiff(editForm.afternoonIn, editForm.afternoonOut);
+                    const evening = calcHoursDiff(editForm.eveningIn, editForm.eveningOut);
+                    const total = parseFloat((morning + afternoon + evening).toFixed(2));
+
+                    if (total === 0) {
+                        showNotification('Vui lòng nhập giờ làm hợp lệ', 'error');
+                        return;
+                    }
+
+                    const payload = {
+                        id: editingId.value,
+                        user: 'Khánh Linh',
+                        date: editForm.date,
+                        morningIn: editForm.morningIn,
+                        morningOut: editForm.morningOut,
+                        afternoonIn: editForm.afternoonIn,
+                        afternoonOut: editForm.afternoonOut,
+                        eveningIn: editForm.eveningIn,
+                        eveningOut: editForm.eveningOut,
+                        bonus: editForm.bonus,
+                        parking: editForm.parking,
+                        violationMoney: editForm.violationMoney,
+                        violationDesc: editForm.violationDesc,
+                        advanceMoney: editForm.advanceMoney,
+                        advanceDesc: editForm.advanceDesc,
+                        notes: editForm.notes,
+                        totalHours: total,
+                        hourlyRate: settings.hourlyRate
+                    };
+
+                    // OPTIMISTIC UPDATE
+                    // 1. Update local item immediately
+                    const index = items.value.findIndex(i => i.ID === editingId.value);
+                    let originalItem = null;
+                    if (index !== -1) {
+                        originalItem = { ...items.value[index] }; // Backup
+                        items.value[index] = {
+                            ...items.value[index],
+                            ...payload,
+                            TotalHours: total,
+                            Bonus: payload.bonus || 0,
+                            ViolationsMoney: payload.violationMoney || 0,
+                            AdvanceMoney: payload.advanceMoney || 0,
+                            AdvanceDesc: payload.advanceDesc || '',
+                            Notes: payload.notes || '',
+                            ParkingCost: payload.parking || 0
+                        };
+                    }
+
+                    showEditModal.value = false;
+                    showNotification('Đã cập nhật!');
+
+                    if (settings.mockMode) return;
+
+                    try {
+                        await fetch(settings.apiUrl, {
+                            method: 'POST',
+                            mode: 'no-cors',
+                            headers: { 'Content-Type': 'text/plain' },
+                            body: JSON.stringify({ action: 'update', payload: payload })
+                        });
+                        // Silent Re-fetch
+                        await new Promise(r => setTimeout(r, 500));
+                        await fetchData(true);
+
+                    } catch (e) {
+                        showNotification('Lỗi cập nhật server', 'error');
+                        console.error(e);
+                        // Rollback
+                        if (originalItem && index !== -1) items.value[index] = originalItem;
+                    }
+                };
+
+                const deleteItem = async (id) => {
+                    if (!confirm('Bạn chắc chắn muốn xóa?')) return;
+
+                    // OPTIMISTIC DELETE
+                    const originalItems = [...items.value];
+                    items.value = items.value.filter(i => i.ID !== id);
+                    showNotification('Đã xóa!');
+
+                    if (settings.mockMode) return;
+
+                    try {
+                        await fetch(settings.apiUrl, {
+                            method: 'POST',
+                            mode: 'no-cors',
+                            headers: { 'Content-Type': 'text/plain' },
+                            body: JSON.stringify({ action: 'delete', payload: { id: id } })
+                        });
+
+                        // Silent sync
+                        await new Promise(r => setTimeout(r, 500));
+                        await fetchData(true);
+
+                    } catch (e) {
+                        showNotification('Không xóa được', 'error');
+                        items.value = originalItems; // Rollback
+                    }
+                };
+
+                const resetForm = () => {
+                    form.date = getTodayString();
+                    form.morningIn = '';
+                    form.morningOut = '';
+                    form.morningOut = '';
+                    form.afternoonIn = '';
+                    form.afternoonOut = '';
+                    form.eveningIn = '';
+                    form.eveningOut = '';
+                    form.bonus = null;
+                    form.parking = 5000;
+                    form.violationMoney = null;
+                    form.violationDesc = '';
+                    form.advanceMoney = null;
+                    form.advanceDesc = '';
+                    pasteContent.value = '';
+                    showViolations.value = false;
+
+                    // Explicitly clear draft to be sure
+                    localStorage.removeItem('salary_app_draft');
+                    showNotification('Đã làm mới phiếu chấm công');
+                };
+
+                const editItem = (item) => {
+                    editingId.value = item.ID;
+
+                    // Helper to safely format time for input type="time" (HH:mm)
+                    const safeTime = (val) => {
+                        if (!val) return '';
+                        // If it's already HH:mm or HH:mm:ss
+                        if (typeof val === 'string') {
+                            if (val.includes('T')) {
+                                // It's an ISO string (from Date object in Sheet)
+                                const d = new Date(val);
+                                return d.toTimeString().slice(0, 5);
+                            }
+                            return val.slice(0, 5);
+                        }
+                        return '';
+                    };
+
+                    // Populate Edit Form
+                    // Handle Date: Item.Date is likely ISO string from JSON
+                    const d = new Date(item.Date);
+                    // Check if valid date
+                    if (!isNaN(d.getTime())) {
+                        // FIX TIMEZONE ISSUE: Use Local Date, not UTC (toISOString)
+                        // Because items stored might be in UTC but represent local midnight (e.g. 17:00 prev day)
+                        const year = d.getFullYear();
+                        const month = String(d.getMonth() + 1).padStart(2, '0');
+                        const day = String(d.getDate()).padStart(2, '0');
+                        editForm.date = `${year}-${month}-${day}`;
+                    } else {
+                        editForm.date = '';
+                    }
+
+                    editForm.morningIn = safeTime(item.MorningIn);
+                    editForm.morningOut = safeTime(item.MorningOut);
+                    editForm.afternoonIn = safeTime(item.AfternoonIn);
+                    editForm.afternoonOut = safeTime(item.AfternoonOut);
+                    editForm.eveningIn = safeTime(item.EveningIn);
+                    editForm.eveningOut = safeTime(item.EveningOut);
+                    editForm.bonus = item.Bonus === 0 ? null : (item.Bonus || null);
+                    editForm.parking = item.ParkingCost === 0 ? null : (item.ParkingCost || null);
+                    editForm.violationMoney = item.ViolationsMoney === 0 ? null : (item.ViolationsMoney || null);
+                    editForm.violationDesc = item.ViolationsDesc || '';
+                    editForm.advanceMoney = item.AdvanceMoney === 0 ? null : (item.AdvanceMoney || null);
+                    editForm.advanceDesc = item.AdvanceDesc || '';
+                    editForm.notes = item.Notes || '';
+
+                    showEditModal.value = true;
+                };
+
+                const closeEditModal = () => {
+                    showEditModal.value = false;
+                    editingId.value = null;
+                };
+
+                const exportToCSV = () => {
+                    try {
+                        let filtered = [];
+                        let filenameSuffix = '';
+
+                        if (exportMonth.value === 'all') {
+                            filtered = items.value;
+                            filenameSuffix = 'Toàn bộ';
+                        } else {
+                            const [y, m] = exportMonth.value.split('-');
+                            filtered = items.value.filter(item => {
+                                const d = new Date(item.Date);
+                                return d.getFullYear() === parseInt(y) && (d.getMonth() + 1) === parseInt(m);
+                            });
+                            if (filtered.length === 0) {
+                                showNotification(`Không có dữ liệu tháng ${m}/${y}`, 'warning');
+                                return;
+                            }
+                            filenameSuffix = `${m}-${y}`;
+                        }
+
+                        showNotification(`Đang xuất ${filtered.length} dòng...`, 'info');
+
+                        const headers = ['Tên', 'Ngày làm', 'Giờ vào sáng', 'Giờ ra sáng', 'Giờ vào chiều', 'Giờ ra chiều', 'Giờ vào tối', 'Giờ ra tối', 'Gửi xe', 'Thưởng', 'Phạt', 'Nội dung phạt', 'Giờ làm', 'Hệ số lương', 'Lương ngày', 'Tiền ứng', 'Nội dung ứng'];
+
+                        // Helper to quote string if needed (though ; delimiter is safer)
+                        const q = (str) => `"${String(str).replace(/"/g, '""')}"`;
+                        // Helper to format money number (1000 -> 1.000)
+                        const fmt = (val) => val ? formatNumber(val) : '0';
+                        // Helper to format compact number (1000 -> 1k)
+                        const fmtCompact = (val) => val ? formatNumber(val) : '0';
+
+                        // Strict Date Format: dd/mm/yyyy
+                        const fmtDate = (dateStr) => {
+                            if (!dateStr) return '';
+                            const d = new Date(dateStr);
+                            if (isNaN(d.getTime())) return dateStr;
+                            return `${d.getDate().toString().padStart(2, '0')}/${(d.getMonth() + 1).toString().padStart(2, '0')}/${d.getFullYear()}`;
+                        };
+
+                        // Strict Time Format: HH:mm
+                        const fmtTime = (val) => {
+                            if (!val) return '--:--';
+                            const s = String(val);
+                            // If it's a full ISO string or contains T/:
+                            if (s.includes('T') || s.includes(':')) {
+                                try {
+                                    const d = new Date(val);
+                                    if (!isNaN(d.getTime()) && s.length > 8) {
+                                        // If it's a long string, treat as Date/ISO
+                                        return `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;
+                                    }
+                                } catch (e) { }
+                                // Fallback: try to grab HH:mm pattern from string
+                                if (s.length >= 5) return s.slice(0, 5);
+                            }
+                            return val;
+                        };
+
+                        const csvRows = [];
+                        filtered.forEach(item => {
+                            // Construct row
+                            const row = [
+                                q(item.User),
+                                q(fmtDate(item.Date)),
+                                q(fmtTime(item.MorningIn)),
+                                q(fmtTime(item.MorningOut)),
+                                q(fmtTime(item.AfternoonIn)),
+                                q(fmtTime(item.AfternoonOut)),
+                                q(fmtTime(item.EveningIn)),
+                                q(fmtTime(item.EveningOut)),
+                                fmt(item.ParkingCost),
+                                fmt(item.Bonus),
+                                fmt(item.ViolationsMoney),
+                                q(item.ViolationsDesc),
+                                formatNumber(item.TotalHours).replace('.', ','), // Excel prefers comma for decimals often
+                                fmt(item.HourlyRate),
+                                fmt(calculateDailyWage(item)), // Lương ngày
+                                fmt(item.AdvanceMoney),
+                                q(item.AdvanceDesc)
+                            ];
+                            csvRows.push(row.join(';')); // Use ; for better Excel compat in VN/EU
+                        });
+
+                        // --- ADD SUMMARY ROW ---
+                        // Calculate sums
+                        const sumHours = filtered.reduce((acc, curr) => acc + (parseFloat(curr.TotalHours) || 0), 0);
+                        const sumMoney = filtered.reduce((acc, curr) => acc + calculateDailyWage(curr), 0);
+
+                        // Empty cells for first 11 columns (0-10)
+                        // Column 11 (Index 11): Label "TỔNG CỘNG"
+                        // Column 12 (Index 12): Sum Hours
+                        // Column 13 (Index 13): Hourly Rate (Empty)
+                        // Column 14 (Index 14): Sum Money (Total Salary)
+                        const summaryRow = [
+                            '', '', '', '', '', '', '', '', '', '', '',
+                            'TỔNG CỘNG',
+                            formatNumber(sumHours).replace('.', ','),
+                            '',
+                            formatNumber(sumMoney)
+                        ];
+                        csvRows.push(summaryRow.join(';'));
+                        // -----------------------
+
+                        // Create Blob
+                        const bom = '\uFEFF'; // UTF-8 BOM
+                        const blob = new Blob([bom + headers.join(';') + '\n' + csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+                        const url = URL.createObjectURL(blob);
+                        const link = document.createElement('a');
+                        link.setAttribute('href', url);
+
+                        link.setAttribute('download', `Bảng lương Khánh Linh ${filenameSuffix}.csv`);
+
+                        link.style.visibility = 'hidden';
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                        showNotification('Đã tải xuống file CSV');
+                    } catch (e) {
+                        console.error(e);
+                        showNotification('Lỗi xuất file: ' + e.message, 'error');
+                    }
+                };
+
+                const saveSettings = () => {
+                    localStorage.setItem('salary_app_api_url', settings.apiUrl);
+                    localStorage.setItem('salary_app_user', settings.currentUser);
+                    localStorage.setItem('salary_app_rate', settings.hourlyRate);
+
+                    // Switch off mock mode if URL is present (or user explicitly sets it)
+                    if (settings.apiUrl && settings.mockMode) {
+                        // Optional: auto-disable mock mode if URL is saved?
+                        // Let's keep manual control for now.
+                    }
+
+                    showNotification('Đã lưu cấu hình');
+                    fetchData(); // Reload with new settings
+                };
+
+                // Watchers
+                watch(() => settings.currentUser, (newVal) => {
+                    localStorage.setItem('salary_app_user', newVal);
+                });
+
+                // Auto-save Draft
+                watch(form, (newVal) => {
+                    localStorage.setItem('salary_app_draft', JSON.stringify(newVal));
+                }, { deep: true });
+
+                // Init
+                onMounted(() => {
+                    loadDraft();
+                    fetchData();
+                });
+
+                return {
+                    currentTab, loading, notification, settings, form, pasteContent, showViolations,
+                    currentDateStr, items, sortedItems, filteredItems, recentItems,
+                    totalHours, totalBonus, totalDeductions, totalParking, totalViolations, netSalary, daysWorked,
+                    selectedFilterMonth, currentMonthDisplay,
+                    historyDate, historyMonthItems, visibleHistoryItems, historyDisplayMonth, historyMonthTotal, historyMonthHours, monthPickerInput,
+                    prevMonth, nextMonth, triggerMonthPicker, onMonthPick,
+                    submitForm, deleteItem, saveSettings, formatMoney, formatNumber, formatCompact, formatDate, getDay, getDayName, calculateDailyWage, formatTime, handleListScroll,
+                    showEditModal, editForm, editItem, closeEditModal, updateEntry, resetForm,
+                    showEditModal, editForm, editItem, closeEditModal, updateEntry, resetForm,
+                    isListening, toggleVoice, setNow, exportToCSV, exportMonth, availableMonths
+                };
+            }
+        }).mount('#app');
+    </script>
+</body>
+
+</html>
